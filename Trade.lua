@@ -1,382 +1,286 @@
---[[
-    FREEZE TRADE BY AMMAR
-    Command Edition
-    Client-side visual interface
-]]
+--// FREEZE TRADE BY AMMAR
+--// Local GUI + visual command simulations only.
+--// Does NOT freeze players, accept real trades, or grant inventory items.
 
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
-local UIS = game:GetService("UserInputService")
+local TextChatService = game:GetService("TextChatService")
+local UserInputService = game:GetService("UserInputService")
 
 local Player = Players.LocalPlayer
 local PlayerGui = Player:WaitForChild("PlayerGui")
 
--- CLEANUP
-local Old = PlayerGui:FindFirstChild("FreezeTradeByAmmar")
-if Old then Old:Destroy() end
+local old = PlayerGui:FindFirstChild("FreezeTradeGUI")
+if old then old:Destroy() end
 
--- COLORS
-local WHITE = Color3.fromRGB(245, 248, 255)
-local DARK = Color3.fromRGB(10, 13, 27)
-local PANEL = Color3.fromRGB(20, 25, 45)
-local PURPLE = Color3.fromRGB(145, 75, 255)
-local CYAN = Color3.fromRGB(0, 210, 255)
-local GREEN = Color3.fromRGB(50, 230, 145)
+local GUI = Instance.new("ScreenGui")
+GUI.Name = "FreezeTradeGUI"
+GUI.ResetOnSpawn = false
+GUI.IgnoreGuiInset = true
+GUI.Parent = PlayerGui
 
--- TWEEN
-local function Tween(obj, properties, time)
+local function tween(object, properties, duration, style)
     local t = TweenService:Create(
-        obj,
-        TweenInfo.new(
-            time or 0.25,
-            Enum.EasingStyle.Quint,
-            Enum.EasingDirection.Out
-        ),
+        object,
+        TweenInfo.new(duration or 0.3, style or Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
         properties
     )
     t:Play()
     return t
 end
 
-local function Corner(obj, radius)
+local function corner(object, radius)
     local c = Instance.new("UICorner")
-    c.CornerRadius = UDim.new(0, radius)
-    c.Parent = obj
+    c.CornerRadius = UDim.new(0, radius or 12)
+    c.Parent = object
+    return c
 end
 
-local function Stroke(obj, color, thickness)
-    local s = Instance.new("UIStroke")
-    s.Color = color
-    s.Thickness = thickness or 1
-    s.Parent = obj
-    return s
-end
-
-local function Gradient(obj)
+local function gradient(object)
     local g = Instance.new("UIGradient")
     g.Color = ColorSequence.new({
-        ColorSequenceKeypoint.new(0, CYAN),
-        ColorSequenceKeypoint.new(0.5, PURPLE),
-        ColorSequenceKeypoint.new(1, BLUE or Color3.fromRGB(35, 100, 255))
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 220, 255)),
+        ColorSequenceKeypoint.new(0.35, Color3.fromRGB(125, 70, 255)),
+        ColorSequenceKeypoint.new(0.7, Color3.fromRGB(255, 65, 190)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 220, 255))
     })
-    g.Parent = obj
+    g.Parent = object
+
+    task.spawn(function()
+        while object.Parent do
+            tween(g, {Rotation = g.Rotation + 360}, 7, Enum.EasingStyle.Linear)
+            task.wait(7)
+        end
+    end)
+
     return g
 end
 
--- GUI
-local GUI = Instance.new("ScreenGui")
-GUI.Name = "FreezeTradeByAmmar"
-GUI.ResetOnSpawn = false
-GUI.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-GUI.Parent = PlayerGui
+local function stroke(object, thickness)
+    local s = Instance.new("UIStroke")
+    s.Thickness = thickness or 1.5
+    s.Transparency = 0.1
+    s.Parent = object
+    gradient(s)
+    return s
+end
 
--- MAIN
+-- Main window
 local Main = Instance.new("Frame")
-Main.Size = UDim2.fromOffset(410, 470)
-Main.Position = UDim2.new(0.5, -205, 0.5, -235)
-Main.BackgroundColor3 = DARK
+Main.Name = "Main"
+Main.Size = UDim2.fromOffset(390, 450)
+Main.Position = UDim2.new(0.5, -195, 0.5, -225)
+Main.BackgroundColor3 = Color3.fromRGB(12, 14, 27)
 Main.BorderSizePixel = 0
+Main.ClipsDescendants = true
 Main.Parent = GUI
+corner(Main, 18)
+stroke(Main, 2)
 
-Corner(Main, 17)
-Stroke(Main, PURPLE, 1.5)
+local Scale = Instance.new("UIScale")
+Scale.Scale = 0.85
+Scale.Parent = Main
+tween(Scale, {Scale = 1}, 0.45)
 
--- Animated border
-local BorderGradient = Gradient(Main)
-BorderGradient.Rotation = 0
-
-Tween(
-    BorderGradient,
-    {Rotation = 360},
-    5
-)
-
--- HEADER
+-- Header
 local Header = Instance.new("Frame")
-Header.Size = UDim2.new(1, 0, 0, 75)
-Header.BackgroundColor3 = PANEL
+Header.Size = UDim2.new(1, 0, 0, 65)
+Header.BackgroundColor3 = Color3.fromRGB(19, 22, 42)
 Header.BorderSizePixel = 0
 Header.Parent = Main
-Corner(Header, 16)
 
-local HeaderGradient = Gradient(Header)
-
-Tween(HeaderGradient, {Rotation = 360}, 7)
+local HeaderGradient = Instance.new("UIGradient")
+HeaderGradient.Color = ColorSequence.new({
+    Color3.fromRGB(16, 75, 105),
+    Color3.fromRGB(55, 32, 100),
+    Color3.fromRGB(100, 30, 85)
+})
+HeaderGradient.Parent = Header
+task.spawn(function()
+    while Header.Parent do
+        tween(HeaderGradient, {Rotation = HeaderGradient.Rotation + 360}, 10, Enum.EasingStyle.Linear)
+        task.wait(10)
+    end
+end)
 
 local Title = Instance.new("TextLabel")
-Title.Size = UDim2.new(1, -70, 0, 35)
-Title.Position = UDim2.fromOffset(17, 8)
+Title.Size = UDim2.new(1, -100, 1, 0)
+Title.Position = UDim2.fromOffset(18, 0)
 Title.BackgroundTransparency = 1
-Title.Text = "Freeze Trade By Ammar"
-Title.TextColor3 = WHITE
-Title.Font = Enum.Font.GothamBold
-Title.TextSize = 19
+Title.Text = "FREEZE TRADE"
+Title.TextColor3 = Color3.new(1, 1, 1)
+Title.TextSize = 22
+Title.Font = Enum.Font.GothamBlack
 Title.TextXAlignment = Enum.TextXAlignment.Left
 Title.Parent = Header
 
-local Subtitle = Instance.new("TextLabel")
-Subtitle.Size = UDim2.new(1, -30, 0, 20)
-Subtitle.Position = UDim2.fromOffset(18, 43)
-Subtitle.BackgroundTransparency = 1
-Subtitle.Text = "COMMAND EDITION • CLIENT-SIDE VISUAL"
-Subtitle.TextColor3 = WHITE
-Subtitle.Font = Enum.Font.GothamMedium
-Subtitle.TextSize = 10
-Subtitle.TextXAlignment = Enum.TextXAlignment.Left
-Subtitle.Parent = Header
+local By = Instance.new("TextLabel")
+By.Size = UDim2.new(1, -100, 0, 18)
+By.Position = UDim2.fromOffset(19, 39)
+By.BackgroundTransparency = 1
+By.Text = "BY AMMAR"
+By.TextColor3 = Color3.fromRGB(180, 185, 220)
+By.TextSize = 10
+By.Font = Enum.Font.GothamBold
+By.TextXAlignment = Enum.TextXAlignment.Left
+By.Parent = Header
 
--- MINIMIZE BUTTON
 local Minimize = Instance.new("TextButton")
-Minimize.Size = UDim2.fromOffset(30, 30)
-Minimize.Position = UDim2.new(1, -42, 0, 15)
-Minimize.BackgroundColor3 = PURPLE
+Minimize.Size = UDim2.fromOffset(34, 34)
+Minimize.Position = UDim2.new(1, -80, 0, 15)
+Minimize.BackgroundColor3 = Color3.fromRGB(35, 39, 65)
 Minimize.Text = "—"
-Minimize.TextColor3 = WHITE
+Minimize.TextColor3 = Color3.new(1, 1, 1)
+Minimize.TextSize = 20
 Minimize.Font = Enum.Font.GothamBold
-Minimize.TextSize = 18
 Minimize.Parent = Header
+corner(Minimize, 10)
 
-Corner(Minimize, 20)
+local Close = Instance.new("TextButton")
+Close.Size = UDim2.fromOffset(34, 34)
+Close.Position = UDim2.new(1, -40, 0, 15)
+Close.BackgroundColor3 = Color3.fromRGB(120, 38, 65)
+Close.Text = "×"
+Close.TextColor3 = Color3.new(1, 1, 1)
+Close.TextSize = 22
+Close.Font = Enum.Font.GothamBold
+Close.Parent = Header
+corner(Close, 10)
 
--- NOTIFICATION
-local Notice = Instance.new("TextLabel")
-Notice.Size = UDim2.new(1, -30, 0, 34)
-Notice.Position = UDim2.fromOffset(15, 82)
-Notice.BackgroundColor3 = PANEL
-Notice.TextColor3 = WHITE
-Notice.TextSize = 11
-Notice.Font = Enum.Font.GothamMedium
-Notice.Visible = false
-Notice.Parent = Main
+-- Background particles
+for i = 1, 16 do
+    local particle = Instance.new("Frame")
+    local size = math.random(3, 6)
+    particle.Size = UDim2.fromOffset(size, size)
+    particle.Position = UDim2.new(math.random(), 0, math.random(), 0)
+    particle.BackgroundColor3 = ({
+        Color3.fromRGB(0, 220, 255),
+        Color3.fromRGB(175, 80, 255),
+        Color3.fromRGB(255, 80, 190)
+    })[math.random(1, 3)]
+    particle.BackgroundTransparency = 0.45
+    particle.BorderSizePixel = 0
+    particle.ZIndex = 0
+    particle.Parent = Main
+    corner(particle, 10)
 
-Corner(Notice, 8)
-Stroke(Notice, PURPLE)
-
-local notificationId = 0
-
-local function Notify(message)
-    notificationId += 1
-    local id = notificationId
-
-    Notice.Text = message
-    Notice.Visible = true
-    Notice.BackgroundTransparency = 1
-    Notice.TextTransparency = 1
-
-    Tween(Notice, {
-        BackgroundTransparency = 0,
-        TextTransparency = 0
-    }, 0.2)
-
-    task.delay(2.5, function()
-        if id == notificationId and Notice.Parent then
-            Tween(Notice, {
-                BackgroundTransparency = 1,
-                TextTransparency = 1
-            }, 0.2)
-
-            task.wait(0.25)
-
-            if id == notificationId then
-                Notice.Visible = false
+    task.spawn(function()
+        while particle.Parent do
+            local x = math.random(5, 95) / 100
+            local y = math.random(10, 90) / 100
+            tween(particle, {
+                Position = UDim2.new(x, 0, y, 0),
+                BackgroundTransparency = 0.8
+            }, math.random(3, 6), Enum.EasingStyle.Sine)
+            task.wait(math.random(3, 6))
+            if particle.Parent then
+                tween(particle, {BackgroundTransparency = 0.35}, 1)
             end
         end
     end)
 end
 
--- PLAYER INPUT
-local Input = Instance.new("TextBox")
-Input.Size = UDim2.new(1, -110, 0, 39)
-Input.Position = UDim2.fromOffset(15, 130)
-Input.BackgroundColor3 = PANEL
-Input.PlaceholderText = "Enter username..."
-Input.Text = ""
-Input.TextColor3 = WHITE
-Input.PlaceholderColor3 = Color3.fromRGB(145, 155, 180)
-Input.Font = Enum.Font.Gotham
-Input.TextSize = 13
-Input.ClearTextOnFocus = false
-Input.Parent = Main
+-- Content
+local Content = Instance.new("Frame")
+Content.Size = UDim2.new(1, -28, 1, -82)
+Content.Position = UDim2.fromOffset(14, 72)
+Content.BackgroundTransparency = 1
+Content.Parent = Main
 
-Corner(Input, 9)
-Stroke(Input, PURPLE)
+local function label(text, y, height, color, size)
+    local l = Instance.new("TextLabel")
+    l.Size = UDim2.new(1, 0, 0, height)
+    l.Position = UDim2.fromOffset(0, y)
+    l.BackgroundTransparency = 1
+    l.Text = text
+    l.TextColor3 = color or Color3.fromRGB(230, 232, 255)
+    l.TextSize = size or 13
+    l.Font = Enum.Font.GothamBold
+    l.TextXAlignment = Enum.TextXAlignment.Left
+    l.Parent = Content
+    return l
+end
 
-local Select = Instance.new("TextButton")
-Select.Size = UDim2.fromOffset(80, 39)
-Select.Position = UDim2.new(1, -95, 0, 130)
-Select.BackgroundColor3 = PURPLE
-Select.Text = "Select"
-Select.TextColor3 = WHITE
-Select.Font = Enum.Font.GothamBold
-Select.TextSize = 12
-Select.Parent = Main
+label("PLAYER USERNAME", 5, 20)
 
-Corner(Select, 9)
+local Username = Instance.new("TextBox")
+Username.Size = UDim2.new(1, 0, 0, 40)
+Username.Position = UDim2.fromOffset(0, 28)
+Username.BackgroundColor3 = Color3.fromRGB(24, 28, 49)
+Username.PlaceholderText = "Enter player username..."
+Username.Text = ""
+Username.TextColor3 = Color3.new(1, 1, 1)
+Username.PlaceholderColor3 = Color3.fromRGB(130, 140, 170)
+Username.TextSize = 13
+Username.Font = Enum.Font.Gotham
+Username.ClearTextOnFocus = false
+Username.Parent = Content
+corner(Username, 10)
+stroke(Username, 1)
 
--- PROFILE
 local Profile = Instance.new("Frame")
-Profile.Size = UDim2.new(1, -30, 0, 90)
-Profile.Position = UDim2.fromOffset(15, 180)
-Profile.BackgroundColor3 = PANEL
-Profile.Parent = Main
-
-Corner(Profile, 12)
-Stroke(Profile, Color3.fromRGB(90, 75, 160))
+Profile.Size = UDim2.new(1, 0, 0, 85)
+Profile.Position = UDim2.fromOffset(0, 80)
+Profile.BackgroundColor3 = Color3.fromRGB(22, 26, 45)
+Profile.Parent = Content
+corner(Profile, 12)
 
 local Avatar = Instance.new("ImageLabel")
 Avatar.Size = UDim2.fromOffset(62, 62)
-Avatar.Position = UDim2.fromOffset(13, 14)
-Avatar.BackgroundColor3 = DARK
+Avatar.Position = UDim2.fromOffset(12, 11)
+Avatar.BackgroundColor3 = Color3.fromRGB(35, 40, 65)
+Avatar.Image = ""
 Avatar.Parent = Profile
+corner(Avatar, 12)
 
-Corner(Avatar, 50)
-Stroke(Avatar, CYAN, 2)
+local PlayerName = Instance.new("TextLabel")
+PlayerName.Size = UDim2.new(1, -90, 0, 25)
+PlayerName.Position = UDim2.fromOffset(85, 16)
+PlayerName.BackgroundTransparency = 1
+PlayerName.Text = "No player selected"
+PlayerName.TextColor3 = Color3.new(1, 1, 1)
+PlayerName.TextSize = 14
+PlayerName.Font = Enum.Font.GothamBold
+PlayerName.TextXAlignment = Enum.TextXAlignment.Left
+PlayerName.Parent = Profile
 
-local Username = Instance.new("TextLabel")
-Username.Size = UDim2.new(1, -110, 0, 25)
-Username.Position = UDim2.fromOffset(88, 16)
-Username.BackgroundTransparency = 1
-Username.Text = "No Player Selected"
-Username.TextColor3 = WHITE
-Username.Font = Enum.Font.GothamBold
-Username.TextSize = 14
-Username.TextXAlignment = Enum.TextXAlignment.Left
-Username.Parent = Profile
+local Connection = Instance.new("TextLabel")
+Connection.Size = UDim2.new(1, -90, 0, 20)
+Connection.Position = UDim2.fromOffset(85, 43)
+Connection.BackgroundTransparency = 1
+Connection.Text = "● Not selected"
+Connection.TextColor3 = Color3.fromRGB(160, 160, 180)
+Connection.TextSize = 11
+Connection.Font = Enum.Font.Gotham
+Connection.TextXAlignment = Enum.TextXAlignment.Left
+Connection.Parent = Profile
 
-local Status = Instance.new("TextLabel")
-Status.Size = UDim2.new(1, -100, 0, 22)
-Status.Position = UDim2.fromOffset(88, 43)
-Status.BackgroundTransparency = 1
-Status.Text = "Waiting for player..."
-Status.TextColor3 = Color3.fromRGB(170, 185, 215)
-Status.Font = Enum.Font.Gotham
-Status.TextSize = 10
-Status.TextXAlignment = Enum.TextXAlignment.Left
-Status.Parent = Profile
-
-local Connected = Instance.new("TextLabel")
-Connected.Size = UDim2.fromOffset(73, 20)
-Connected.Position = UDim2.new(1, -85, 0, 63)
-Connected.BackgroundColor3 = Color3.fromRGB(20, 85, 60)
-Connected.Text = "Connected"
-Connected.TextColor3 = GREEN
-Connected.Font = Enum.Font.GothamBold
-Connected.TextSize = 9
-Connected.Visible = false
-Connected.Parent = Profile
-
-Corner(Connected, 15)
-
--- COMMAND PANEL
-local CommandPanel = Instance.new("Frame")
-CommandPanel.Size = UDim2.new(1, -30, 0, 115)
-CommandPanel.Position = UDim2.fromOffset(15, 285)
-CommandPanel.BackgroundColor3 = PANEL
-CommandPanel.Parent = Main
-
-Corner(CommandPanel, 12)
-Stroke(CommandPanel, PURPLE)
-
-local CommandTitle = Instance.new("TextLabel")
-CommandTitle.Size = UDim2.new(1, -20, 0, 28)
-CommandTitle.Position = UDim2.fromOffset(12, 5)
-CommandTitle.BackgroundTransparency = 1
-CommandTitle.Text = "COMMAND SYSTEM"
-CommandTitle.TextColor3 = WHITE
-CommandTitle.Font = Enum.Font.GothamBold
-CommandTitle.TextSize = 12
-CommandTitle.TextXAlignment = Enum.TextXAlignment.Left
-CommandTitle.Parent = CommandPanel
-
-local CommandList = Instance.new("TextLabel")
-CommandList.Size = UDim2.new(1, -24, 0, 70)
-CommandList.Position = UDim2.fromOffset(12, 35)
-CommandList.BackgroundTransparency = 1
-CommandList.Text =
-    "!Freeze       - Toggle freeze status\n" ..
-    "!Acpt          - Accept simulation\n" ..
-    "!AddFruit    - Fruit simulation\n\n" ..
-    "Type commands in your chat."
-CommandList.TextColor3 = Color3.fromRGB(195, 210, 240)
-CommandList.Font = Enum.Font.Code
-CommandList.TextSize = 11
-CommandList.TextXAlignment = Enum.TextXAlignment.Left
-CommandList.TextYAlignment = Enum.TextYAlignment.Top
-CommandList.Parent = CommandPanel
-
--- COMMAND STATUS
-local CommandStatus = Instance.new("TextLabel")
-CommandStatus.Size = UDim2.new(1, -30, 0, 24)
-CommandStatus.Position = UDim2.fromOffset(15, 408)
-CommandStatus.BackgroundTransparency = 1
-CommandStatus.Text = "COMMAND STATUS: IDLE"
-CommandStatus.TextColor3 = CYAN
-CommandStatus.Font = Enum.Font.GothamBold
-CommandStatus.TextSize = 10
-CommandStatus.TextXAlignment = Enum.TextXAlignment.Center
-CommandStatus.Parent = Main
-
--- FOOTER
-local Footer = Instance.new("TextLabel")
-Footer.Size = UDim2.new(1, -30, 0, 18)
-Footer.Position = UDim2.fromOffset(15, 442)
-Footer.BackgroundTransparency = 1
-Footer.Text = "AMMAR • COMMAND INTERFACE"
-Footer.TextColor3 = Color3.fromRGB(125, 145, 190)
-Footer.Font = Enum.Font.GothamMedium
-Footer.TextSize = 9
-Footer.Parent = Main
-
--- STATE
-local selectedUsername = nil
-local frozen = false
-local minimized = false
-
--- SELECT PLAYER
-Select.MouseButton1Click:Connect(function()
-    local name = Input.Text:match("^%s*(.-)%s*$")
-
-    if name == "" then
-        Notify("Enter a username first!")
-        return
-    end
-
-    Select.Text = "..."
-
-    local target
-
+local function findPlayer(name)
+    name = string.lower(name)
     for _, p in ipairs(Players:GetPlayers()) do
-        if p.Name:lower() == name:lower() then
-            target = p
-            break
+        if string.lower(p.Name) == name or string.lower(p.DisplayName) == name then
+            return p
         end
     end
+end
 
-    local userId
-
-    if target then
-        userId = target.UserId
-    else
-        local success, result = pcall(function()
-            return Players:GetUserIdFromNameAsync(name)
-        end)
-
-        if success then
-            userId = result
-        end
-    end
-
-    if not userId then
-        Select.Text = "Select"
-        Notify("Player not found!")
+local function updateProfile()
+    local target = findPlayer(Username.Text)
+    if not target then
+        PlayerName.Text = "Player not found"
+        Connection.Text = "● Not connected"
+        Connection.TextColor3 = Color3.fromRGB(255, 100, 120)
+        Avatar.Image = ""
         return
     end
 
-    selectedUsername = target and target.Name or name
+    PlayerName.Text = target.DisplayName .. "  (@" .. target.Name .. ")"
+    Connection.Text = "● Connected to this server"
+    Connection.TextColor3 = Color3.fromRGB(80, 240, 170)
 
     local success, image = pcall(function()
         return Players:GetUserThumbnailAsync(
-            userId,
+            target.UserId,
             Enum.ThumbnailType.HeadShot,
             Enum.ThumbnailSize.Size150x150
         )
@@ -385,241 +289,187 @@ Select.MouseButton1Click:Connect(function()
     if success then
         Avatar.Image = image
     end
+end
 
-    Username.Text = selectedUsername
-    Status.Text = "Selected: " .. selectedUsername
-    Connected.Visible = true
-    Select.Text = "Select"
+Username.FocusLost:Connect(updateProfile)
 
-    Notify("SUCCESS: Selected " .. selectedUsername)
-end)
+-- Status
+local Status = label("READY • Waiting for command", 180, 30, Color3.fromRGB(100, 220, 255), 12)
 
--- COMMAND HANDLER
-local function HandleCommand(message)
+local function notify(message, color)
+    Status.Text = message
+    Status.TextColor3 = color or Color3.fromRGB(100, 240, 190)
+    Status.TextTransparency = 1
+    tween(Status, {TextTransparency = 0}, 0.25)
+end
 
-    local command = message:match("^%s*(%S+)")
-    if not command then return end
+-- Command guide
+label("CHAT COMMANDS", 220, 22, Color3.fromRGB(180, 160, 255), 12)
 
-    command = command:lower()
+local function commandCard(command, description, y)
+    local card = Instance.new("Frame")
+    card.Size = UDim2.new(1, 0, 0, 38)
+    card.Position = UDim2.fromOffset(0, y)
+    card.BackgroundColor3 = Color3.fromRGB(23, 27, 47)
+    card.Parent = Content
+    corner(card, 9)
 
-    if command == "!freeze" then
+    local c = Instance.new("TextLabel")
+    c.Size = UDim2.new(0.38, 0, 1, 0)
+    c.Position = UDim2.fromOffset(10, 0)
+    c.BackgroundTransparency = 1
+    c.Text = command
+    c.TextColor3 = Color3.fromRGB(100, 220, 255)
+    c.TextSize = 12
+    c.Font = Enum.Font.GothamBold
+    c.TextXAlignment = Enum.TextXAlignment.Left
+    c.Parent = card
 
-        if not selectedUsername then
-            Notify("Select a player first!")
-            return
-        end
+    local d = Instance.new("TextLabel")
+    d.Size = UDim2.new(0.62, -10, 1, 0)
+    d.Position = UDim2.new(0.38, 0, 0, 0)
+    d.BackgroundTransparency = 1
+    d.Text = description
+    d.TextColor3 = Color3.fromRGB(195, 200, 220)
+    d.TextSize = 10
+    d.Font = Enum.Font.Gotham
+    d.TextXAlignment = Enum.TextXAlignment.Right
+    d.Parent = card
+end
 
+commandCard("!Freeze", "Toggle visual status", 247)
+commandCard("!Acpt", "Accept animation demo", 291)
+commandCard("!AddFruit name", "Fruit display demo", 335)
+
+local Footer = label("Commands are local visual simulations.", 389, 20,
+    Color3.fromRGB(135, 140, 165), 10)
+
+-- Command processing
+local frozen = false
+local lastCommandAt = 0
+
+local function processCommand(message)
+    if type(message) ~= "string" then return end
+    if os.clock() - lastCommandAt < 0.15 then return end
+
+    local text = message:match("^%s*(.-)%s*$")
+    local lower = string.lower(text)
+
+    if lower == "!freeze" then
         frozen = not frozen
-
         if frozen then
-            CommandStatus.Text = "COMMAND STATUS: FROZEN"
-            CommandStatus.TextColor3 = PURPLE
-            Notify("SUCCESS: Freeze Enabled for " .. selectedUsername)
+            notify("SUCCESS • Freeze visual enabled", Color3.fromRGB(100, 220, 255))
         else
-            CommandStatus.Text = "COMMAND STATUS: ACTIVE"
-            CommandStatus.TextColor3 = GREEN
-            Notify("SUCCESS: Freeze Disabled for " .. selectedUsername)
+            notify("SUCCESS • Freeze visual disabled", Color3.fromRGB(180, 160, 255))
         end
+        lastCommandAt = os.clock()
 
-    elseif command == "!acpt" then
+    elseif lower == "!acpt" then
+        notify("SUCCESS • Accept animation displayed", Color3.fromRGB(100, 240, 170))
+        lastCommandAt = os.clock()
 
-        if not selectedUsername then
-            Notify("Select a player first!")
-            return
+    elseif lower:sub(1, 10) == "!addfruit " then
+        local fruitName = text:sub(11):match("^%s*(.-)%s*$")
+        if fruitName == "" then
+            notify("Type a fruit name after !AddFruit", Color3.fromRGB(255, 190, 100))
+        else
+            notify("SUCCESS • Fruit preview: " .. fruitName, Color3.fromRGB(255, 130, 210))
         end
-
-        CommandStatus.Text = "COMMAND STATUS: PROCESSING"
-
-        task.delay(0.7, function()
-            CommandStatus.Text = "COMMAND STATUS: ACCEPT SIMULATED"
-            Notify("SUCCESS: Accept simulation completed!")
-        end)
-
-    elseif command == "!addfruit" then
-
-        if not selectedUsername then
-            Notify("Select a player first!")
-            return
-        end
-
-        local fruit = message:match("^%s*!%S+%s+(.+)$")
-
-        if not fruit or fruit:gsub("%s+", "") == "" then
-            Notify("Usage: !AddFruit Dragon")
-            return
-        end
-
-        CommandStatus.Text = "COMMAND STATUS: PROCESSING"
-
-        task.delay(0.7, function()
-            CommandStatus.Text = "COMMAND STATUS: FRUIT SIMULATED"
-            Notify("SUCCESS: " .. fruit .. " action completed!")
-        end)
-
+        lastCommandAt = os.clock()
     end
 end
 
--- LISTEN TO LOCAL PLAYER CHAT
-Player.Chatted:Connect(function(message)
-    HandleCommand(message)
-end)
+-- Use one chat event depending on the active chat system.
+if TextChatService.ChatVersion == Enum.ChatVersion.TextChatService then
+    TextChatService.MessageReceived:Connect(function(message)
+        if message.TextSource and message.TextSource.UserId == Player.UserId then
+            processCommand(message.Text)
+        end
+    end)
+else
+    Player.Chatted:Connect(processCommand)
+end
 
--- MINIMIZE CIRCLE
+-- Minimize circle
 local Circle = Instance.new("TextButton")
-Circle.Size = UDim2.fromOffset(55, 55)
-Circle.Position = UDim2.new(1, -85, 0.5, -27)
-Circle.BackgroundColor3 = PURPLE
+Circle.Size = UDim2.fromOffset(58, 58)
+Circle.Position = UDim2.new(0.85, 0, 0.75, 0)
+Circle.BackgroundColor3 = Color3.fromRGB(15, 18, 35)
 Circle.Text = "FT"
-Circle.TextColor3 = WHITE
-Circle.Font = Enum.Font.GothamBold
+Circle.TextColor3 = Color3.new(1, 1, 1)
 Circle.TextSize = 17
+Circle.Font = Enum.Font.GothamBlack
 Circle.Visible = false
 Circle.Parent = GUI
+corner(Circle, 50)
+stroke(Circle, 2)
 
-Corner(Circle, 50)
-local CircleStroke = Stroke(Circle, CYAN, 2)
+local CircleScale = Instance.new("UIScale")
+CircleScale.Parent = Circle
 
-local CircleGradient = Gradient(Circle)
-CircleGradient.Rotation = 0
-
--- MINIMIZE
-Minimize.MouseButton1Click:Connect(function()
-    if minimized then return end
-    minimized = true
-
-    Circle.Position = UDim2.new(
-        1, -85, 0.5, -27
-    )
-
-    Circle.Size = UDim2.fromOffset(0, 0)
+local function minimize()
+    tween(Scale, {Scale = 0.75}, 0.18)
+    task.wait(0.18)
+    Main.Visible = false
     Circle.Visible = true
+    CircleScale.Scale = 0.5
+    tween(CircleScale, {Scale = 1}, 0.3)
+end
 
-    Tween(Main, {
-        Size = UDim2.fromOffset(0, 0)
-    }, 0.25)
-
-    task.delay(0.27, function()
-        Main.Visible = false
-        Tween(Circle, {
-            Size = UDim2.fromOffset(55, 55)
-        }, 0.3)
-    end)
-end)
-
--- RESTORE
-Circle.MouseButton1Click:Connect(function()
-    if not minimized then return end
-    minimized = false
-
+local function restore()
+    Circle.Visible = false
     Main.Visible = true
-    Main.Size = UDim2.fromOffset(0, 0)
+    Scale.Scale = 0.75
+    tween(Scale, {Scale = 1}, 0.3)
+end
 
-    Tween(Circle, {
-        Size = UDim2.fromOffset(0, 0)
-    }, 0.2)
+Minimize.MouseButton1Click:Connect(minimize)
+Circle.MouseButton1Click:Connect(restore)
 
-    task.delay(0.22, function()
-        Circle.Visible = false
-
-        Tween(Main, {
-            Size = UDim2.fromOffset(410, 470)
-        }, 0.35)
-    end)
+Close.MouseButton1Click:Connect(function()
+    tween(Scale, {Scale = 0.7}, 0.2)
+    task.wait(0.2)
+    GUI:Destroy()
 end)
 
--- DRAG MAIN WINDOW
-local dragging = false
-local dragStart
-local startPos
+-- Drag main window
+local function makeDraggable(object, handle)
+    local dragging = false
+    local dragStart
+    local startPosition
 
-Header.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1
-        or input.UserInputType == Enum.UserInputType.Touch then
+    handle.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragStart = input.Position
+            startPosition = object.Position
 
-        dragging = true
-        dragStart = input.Position
-        startPos = Main.Position
-    end
-end)
-
-UIS.InputChanged:Connect(function(input)
-    if dragging and (
-        input.UserInputType == Enum.UserInputType.MouseMovement
-        or input.UserInputType == Enum.UserInputType.Touch
-    ) then
-
-        local delta = input.Position - dragStart
-
-        Main.Position = UDim2.new(
-            startPos.X.Scale,
-            startPos.X.Offset + delta.X,
-            startPos.Y.Scale,
-            startPos.Y.Offset + delta.Y
-        )
-    end
-end)
-
-UIS.InputEnded:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1
-        or input.UserInputType == Enum.UserInputType.Touch then
-
-        dragging = false
-    end
-end)
-
--- DRAG CIRCLE
-local circleDragging = false
-local circleStart
-local circlePosition
-local circleMoved = false
-
-Circle.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1
-        or input.UserInputType == Enum.UserInputType.Touch then
-
-        circleDragging = true
-        circleMoved = false
-        circleStart = input.Position
-        circlePosition = Circle.Position
-    end
-end)
-
-UIS.InputChanged:Connect(function(input)
-    if circleDragging and (
-        input.UserInputType == Enum.UserInputType.MouseMovement
-        or input.UserInputType == Enum.UserInputType.Touch
-    ) then
-
-        local delta = input.Position - circleStart
-
-        if delta.Magnitude > 5 then
-            circleMoved = true
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                end
+            end)
         end
+    end)
 
-        Circle.Position = UDim2.new(
-            circlePosition.X.Scale,
-            circlePosition.X.Offset + delta.X,
-            circlePosition.Y.Scale,
-            circlePosition.Y.Offset + delta.Y
-        )
-    end
-end)
+    UserInputService.InputChanged:Connect(function(input)
+        if dragging and (
+            input.UserInputType == Enum.UserInputType.MouseMovement
+            or input.UserInputType == Enum.UserInputType.Touch
+        ) then
+            local delta = input.Position - dragStart
+            object.Position = UDim2.new(
+                startPosition.X.Scale,
+                startPosition.X.Offset + delta.X,
+                startPosition.Y.Scale,
+                startPosition.Y.Offset + delta.Y
+            )
+        end
+    end)
+end
 
-UIS.InputEnded:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1
-        or input.UserInputType == Enum.UserInputType.Touch then
+makeDraggable(Main, Header)
+makeDraggable(Circle, Circle)
 
-        circleDragging = false
-    end
-end)
-
--- INTRO ANIMATION
-Main.Size = UDim2.fromOffset(0, 0)
-
-Tween(Main, {
-    Size = UDim2.fromOffset(410, 470)
-}, 0.45)
-
-Notify("Freeze Trade By Ammar Loaded!")
-
-print("Freeze Trade By Ammar - Command Edition Loaded")
+notify("READY • Enter a command in chat", Color3.fromRGB(100, 220, 255))
